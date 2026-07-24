@@ -41,6 +41,29 @@ def test_query_ollama_name_sends_expected_request(tmp_path):
     assert "snippet" in payload["prompt"]
 
 
+def test_query_ollama_name_omits_think_by_default(tmp_path):
+    with patch("urllib.request.urlopen", return_value=_mock_response({"response": "foo"})) as m:
+        query_ollama_name(_config(tmp_path), "snippet")
+    payload = json.loads(m.call_args[0][0].data.decode("utf-8"))
+    assert "think" not in payload
+
+
+def test_query_ollama_name_sends_think_when_configured(tmp_path):
+    config = Config(project_root=tmp_path, ollama_think=True)
+    with patch("urllib.request.urlopen", return_value=_mock_response({"response": "foo"})) as m:
+        query_ollama_name(config, "snippet")
+    payload = json.loads(m.call_args[0][0].data.decode("utf-8"))
+    assert payload["think"] is True
+
+
+def test_query_ollama_name_sends_think_false_when_disabled(tmp_path):
+    config = Config(project_root=tmp_path, ollama_think=False)
+    with patch("urllib.request.urlopen", return_value=_mock_response({"response": "foo"})) as m:
+        query_ollama_name(config, "snippet")
+    payload = json.loads(m.call_args[0][0].data.decode("utf-8"))
+    assert payload["think"] is False
+
+
 def test_query_ollama_name_returns_none_on_url_error(tmp_path):
     with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("connection refused")):
         result = query_ollama_name(_config(tmp_path), "snippet")

@@ -61,6 +61,27 @@ def test_build_corpus_identical_units_share_token_id(tmp_path):
     assert bar_token != baz_token
 
 
+def test_build_corpus_ignores_leading_trailing_whitespace_differences(tmp_path):
+    _write(tmp_path, "a.c", "foo();\n")
+    _write(tmp_path, "b.c", "    foo();  \n")
+    config = Config(project_root=tmp_path)
+    corpus = build_corpus(config)
+
+    # Text differs (indentation), but the units must still intern to the
+    # same token since matching ignores per-line leading/trailing whitespace.
+    a_units = corpus.file_units[tmp_path / "a.c"]
+    b_units = corpus.file_units[tmp_path / "b.c"]
+    assert a_units[0].text != b_units[0].text  # exact bytes are preserved...
+
+    a_idx = corpus.positions.index(
+        next(p for p in corpus.positions if p and p.file.name == "a.c" and p.index == 0)
+    )
+    b_idx = corpus.positions.index(
+        next(p for p in corpus.positions if p and p.file.name == "b.c" and p.index == 0)
+    )
+    assert corpus.tokens[a_idx] == corpus.tokens[b_idx]  # ...but tokens still match
+
+
 def test_build_corpus_inserts_unique_sentinel_between_files(tmp_path):
     _write(tmp_path, "a.c", "foo();\n")
     _write(tmp_path, "b.c", "bar();\n")

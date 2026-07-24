@@ -40,6 +40,11 @@
 # ollama_model = "llama3.1"
 # ollama_timeout = 30.0
 
+# Whether to enable "thinking" mode for models that support it (e.g.
+# deepseek-r1, qwen3, gpt-oss). Leave unset to omit the field entirely and
+# use the model's default behavior; set true/false to force it on/off.
+# ollama_think = true
+
 # Prompt template used to ask Ollama for a snippet name. Must contain a
 # "{code}" placeholder, which is replaced with the extracted snippet text.
 # ollama_prompt_template = """
@@ -48,5 +53,5 @@
 # lower_snake_case (2-5 words, no extension, no punctuation other than
 # underscores) that summarizes what the snippet does. Snippet:
 #
-# {code}
+# ```{code}```
 # """

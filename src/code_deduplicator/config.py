@@ -12,7 +12,7 @@ DEFAULT_PROMPT_TEMPLATE = (
     "You are naming an extracted C/C++ code snippet for a file named "
     "'<name>.incl'. Reply with ONLY a short descriptive name in "
     "lower_snake_case (2-5 words, no extension, no punctuation other than "
-    "underscores) that summarizes what the snippet does. Snippet:\n\n{code}"
+    "underscores) that summarizes what the snippet does. Snippet:\n\n```{code}```"
 )
 
 
@@ -22,6 +22,7 @@ class Config:
     ollama_host: str = "http://localhost:11434"
     ollama_model: str = "llama3.1"
     ollama_timeout: float = 30.0
+    ollama_think: bool | None = None
     ollama_prompt_template: str = DEFAULT_PROMPT_TEMPLATE
     min_lines: int = 4
     extensions: tuple[str, ...] = DEFAULT_EXTENSIONS

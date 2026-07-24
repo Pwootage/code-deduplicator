@@ -34,6 +34,29 @@ class AtomicUnit:
     end_line: int  # 1-based, inclusive
 
 
+def normalize_for_matching(text: str) -> str:
+    """Whitespace-insensitive key for duplicate matching (not for extraction).
+
+    Strips leading/trailing whitespace from each physical line within the
+    unit while preserving line endings, so indentation differences don't
+    stop two otherwise-identical runs from being recognized as duplicates.
+    `AtomicUnit.text` itself is left untouched -- extraction always splices
+    in the exact original bytes of the occurrence it draws the snippet
+    from, so this only widens *what counts as a match*, never what gets
+    written to disk.
+    """
+    lines = text.splitlines(keepends=True)
+    out = []
+    for line in lines:
+        for ending in ("\r\n", "\n", "\r"):
+            if line.endswith(ending):
+                out.append(line[: -len(ending)].strip() + ending)
+                break
+        else:
+            out.append(line.strip())
+    return "".join(out)
+
+
 def _splice_logical_lines(text: str) -> list[tuple[str, int, int]]:
     """Physical lines -> logical lines, joining backslash-continuations.
 

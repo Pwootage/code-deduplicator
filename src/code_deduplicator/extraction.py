@@ -56,6 +56,7 @@ def apply_selections(
     # reusing it would silently swap in the wrong text at every occurrence.
     resolved: list[tuple[Selection, str, str]] = []
     skipped: list[str] = []
+    ollama_calls = 0
 
     for selection in selections:
         snippet_text = _snippet_text(corpus, selection)
@@ -71,6 +72,9 @@ def apply_selections(
                     continue
         else:
             raw_name = query_ollama_name(config, snippet_text)
+            ollama_calls += 1
+            if ollama_calls % 50 == 0:
+                print(f"  ollama: named {ollama_calls} snippet(s) so far...", flush=True)
             used = manifest.filenames() | existing_on_disk
             filename = choose_filename(h, raw_name, used)
             manifest.register(h, filename)

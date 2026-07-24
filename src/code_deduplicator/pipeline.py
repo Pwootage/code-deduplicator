@@ -54,10 +54,17 @@ def run_to_fixed_point(config: Config) -> list[ExtractionResult]:
     manifest = Manifest.load(manifest_path)
 
     results: list[ExtractionResult] = []
-    for _ in range(config.max_passes):
+    for pass_num in range(1, config.max_passes + 1):
+        print(f"pass {pass_num}/{config.max_passes}: scanning...", flush=True)
         result = run_pass(config, manifest)
         results.append(result)
         manifest.save(manifest_path)
+        print(
+            f"pass {pass_num}/{config.max_passes}: "
+            f"{len(result.changed_files)} file(s) rewritten, "
+            f"{len(result.new_incl_files)} .incl file(s) created",
+            flush=True,
+        )
         if not result.changed_files:
             break
     return results

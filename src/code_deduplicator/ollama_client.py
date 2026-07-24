@@ -18,9 +18,10 @@ from code_deduplicator.config import Config
 
 def query_ollama_name(config: Config, snippet_text: str) -> str | None:
     prompt = config.ollama_prompt_template.format(code=snippet_text)
-    payload = json.dumps(
-        {"model": config.ollama_model, "prompt": prompt, "stream": False}
-    ).encode("utf-8")
+    payload_dict = {"model": config.ollama_model, "prompt": prompt, "stream": False}
+    if config.ollama_think is not None:
+        payload_dict["think"] = config.ollama_think
+    payload = json.dumps(payload_dict).encode("utf-8")
     request = urllib.request.Request(
         f"{config.ollama_host.rstrip('/')}/api/generate",
         data=payload,

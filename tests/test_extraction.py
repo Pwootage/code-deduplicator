@@ -1,11 +1,12 @@
 from unittest.mock import patch
 
 from code_deduplicator.config import Config
-from code_deduplicator.corpus import build_corpus
+from code_deduplicator.corpus import Corpus, UnitPosition, build_corpus
 from code_deduplicator.detection import find_repeated_runs
 from code_deduplicator.extraction import apply_selections
+from code_deduplicator.lexer import AtomicUnit
 from code_deduplicator.manifest import Manifest, content_hash
-from code_deduplicator.selection import select_non_overlapping
+from code_deduplicator.selection import Selection, select_non_overlapping
 
 A_C = (
     "int swap(int a, int b) {\n"
@@ -137,6 +138,38 @@ def test_skips_extraction_when_manifest_file_was_hand_edited(tmp_path):
     # sources must be left untouched -- extracting would splice the wrong text
     assert (tmp_path / "a.c").read_text() == original_a
     assert (tmp_path / "b.c").read_text() == original_b
+
+
+def test_prints_progress_every_50_ollama_naming_calls(tmp_path, capsys):
+    # 60 distinct never-before-seen snippets, each occurring twice, so all
+    # 60 require a naming call (no manifest reuse possible).
+    units = []
+    occurrences_by_snippet = []
+    for i in range(60):
+        line = f"unique_line_{i};\n"
+        for _ in range(2):
+            occurrences_by_snippet.append(len(units))
+            units.append(AtomicUnit(text=line, start_line=1, end_line=1))
+
+    fake_file = tmp_path / "fake.c"
+    corpus = Corpus(
+        tokens=[],
+        positions=[UnitPosition(file=fake_file, index=idx) for idx in range(len(units))],
+        file_units={fake_file: units},
+    )
+    selections = [
+        Selection(length=1, occurrences=(occurrences_by_snippet[2 * i], occurrences_by_snippet[2 * i + 1]))
+        for i in range(60)
+    ]
+
+    config = Config(project_root=tmp_path, min_lines=1)
+    manifest = Manifest()
+    with patch("code_deduplicator.extraction.query_ollama_name", return_value=None):
+        apply_selections(config, corpus, selections, manifest)
+
+    out = capsys.readouterr().out
+    assert out.count("ollama: named 50 snippet(s) so far...") == 1
+    assert "named 60" not in out
 
 
 def test_no_selections_is_a_no_op(tmp_path):

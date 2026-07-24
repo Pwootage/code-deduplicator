@@ -1,10 +1,14 @@
 """Corpus builder: turn a project tree into one whole-codebase token array.
 
-Each file is split into atomic units (see `lexer.py`). Every unit's exact
-text is interned to a small integer id, so two tokens are equal iff the
-underlying unit text is byte-identical -- there's no hash-collision risk,
-which matters because the whole correctness model depends on matches being
-exact-text matches.
+Each file is split into atomic units (see `lexer.py`). Each unit is
+interned to a small integer id keyed by its whitespace-normalized text
+(`lexer.normalize_for_matching`: leading/trailing whitespace stripped per
+physical line) -- there's no hash-collision risk, since interning is a
+dict keyed on the normalized string itself, not a hash of it. Matching is
+therefore insensitive to indentation, but extraction still splices in the
+exact original bytes of whichever occurrence the snippet is drawn from
+(see `extraction._snippet_text`), so this only widens what counts as a
+duplicate, never what ends up on disk.
 
 A unique negative sentinel token is inserted between files so a repeated
 run detected later (suffix array/LCP) can never span a file boundary --
@@ -18,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from code_deduplicator.config import Config
-from code_deduplicator.lexer import AtomicUnit, build_atomic_units
+from code_deduplicator.lexer import AtomicUnit, build_atomic_units, normalize_for_matching
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,7 +66,10 @@ def build_corpus(config: Config) -> Corpus:
     next_id = 0
     next_sentinel = -1
 
-    for file in files:
+    for i, file in enumerate(files, start=1):
+        if i % 50 == 0:
+            print(f"  scanning: {i}/{len(files)} file(s)...", flush=True)
+
         # surrogateescape: decode/re-encode round-trips exact original bytes
         # even if a file isn't valid utf-8, since we may write it back later.
         text = file.read_text(encoding="utf-8", errors="surrogateescape")
@@ -70,10 +77,11 @@ def build_corpus(config: Config) -> Corpus:
         file_units[file] = units
 
         for idx, unit in enumerate(units):
-            uid = text_to_id.get(unit.text)
+            key = normalize_for_matching(unit.text)
+            uid = text_to_id.get(key)
             if uid is None:
                 uid = next_id
-                text_to_id[unit.text] = uid
+                text_to_id[key] = uid
                 next_id += 1
             tokens.append(uid)
             positions.append(UnitPosition(file=file, index=idx))

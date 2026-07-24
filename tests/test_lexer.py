@@ -1,4 +1,4 @@
-from code_deduplicator.lexer import build_atomic_units
+from code_deduplicator.lexer import build_atomic_units, normalize_for_matching
 
 
 def _reconstruct(units) -> str:
@@ -80,3 +80,21 @@ def test_unterminated_block_comment_at_eof_does_not_crash():
 
 def test_empty_file():
     assert build_atomic_units("") == []
+
+
+def test_normalize_for_matching_strips_leading_and_trailing_whitespace():
+    assert normalize_for_matching("    foo();  \n") == "foo();\n"
+    assert normalize_for_matching("foo();\n") == "foo();\n"
+
+
+def test_normalize_for_matching_strips_each_line_of_a_multiline_unit():
+    text = "  #define FOO(x) \\\n    do_thing(x);   \n"
+    assert normalize_for_matching(text) == "#define FOO(x) \\\ndo_thing(x);\n"
+
+
+def test_normalize_for_matching_handles_no_trailing_newline():
+    assert normalize_for_matching("   foo();   ") == "foo();"
+
+
+def test_normalize_for_matching_preserves_internal_whitespace():
+    assert normalize_for_matching("  foo( a,  b );  \n") == "foo( a,  b );\n"

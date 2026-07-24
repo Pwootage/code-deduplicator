@@ -9,15 +9,20 @@ lines anywhere in the tree, and extracts each duplicate into a `.incl`
 file pulled back in via `#include`. It runs in passes until a full pass
 makes no further changes.
 
-Matches must be byte-for-byte identical (no identifier renaming or
-parameterization). Correctness follows from that: `#include` is a literal
-text splice, so replacing N identical occurrences of a line-run with
-`#include "x.incl"` (where the file contains exactly that text)
-reproduces identical preprocessor output by construction. This
-byte-identity invariant is the thing to protect above all else when
-touching `lexer.py`, `extraction.py`, or `manifest.py` — see the
-docstrings in those files for why each precaution exists before changing
-them.
+Matches must be identical up to leading/trailing per-line whitespace (no
+identifier renaming or parameterization) — see
+`lexer.normalize_for_matching`. Correctness follows from that: `#include`
+is a literal text splice, so replacing N occurrences of a line-run that
+are byte-identical modulo indentation with `#include "x.incl"` (where the
+file contains the exact bytes of whichever occurrence the snippet was
+drawn from) reproduces equivalent preprocessor output by construction —
+C/C++ preprocessing is insensitive to leading/trailing whitespace outside
+string/char literals and comments, which is exactly the whitespace this
+normalization touches (atomic units keep those constructs intact; see
+`lexer.py`). This near-byte-identity invariant is the thing to protect
+above all else when touching `lexer.py`, `corpus.py`, `extraction.py`, or
+`manifest.py` — see the docstrings in those files for why each
+precaution exists before changing them.
 
 ## Commands
 

@@ -106,6 +106,55 @@ def test_smoke_extraction_preserves_preprocessor_output(tmp_path):
     assert "#include" in math_c.read_text()
 
 
+def test_smoke_indentation_only_differences_still_dedup(tmp_path):
+    # Matching is whitespace-insensitive per line (see
+    # lexer.normalize_for_matching), so these two occurrences of the same
+    # null-check block -- one nested one level deeper than the other --
+    # must still be recognized as duplicates and extracted together.
+    (tmp_path / "src").mkdir()
+    a_c = tmp_path / "src" / "a.c"
+    b_c = tmp_path / "src" / "b.c"
+    a_c.write_text(
+        "int check(int *data, int len) {\n"
+        "    if (data == 0) {\n"
+        '        report_error("null pointer");\n'
+        "        return -1;\n"
+        "    }\n"
+        "    return len;\n"
+        "}\n"
+    )
+    b_c.write_text(
+        "int check_nested(int *data, int len, int flag) {\n"
+        "    if (flag) {\n"
+        "        if (data == 0) {\n"
+        '            report_error("null pointer");\n'
+        "            return -1;\n"
+        "        }\n"
+        "    }\n"
+        "    return len;\n"
+        "}\n"
+    )
+    before = {f: _preprocess(f) for f in (a_c, b_c)}
+
+    config = Config(project_root=tmp_path, min_lines=3)
+    with patch("code_deduplicator.extraction.query_ollama_name", return_value=None):
+        results = run_to_fixed_point(config)
+
+    assert sum(len(r.new_incl_files) for r in results) == 1
+    assert "#include" in a_c.read_text()
+    assert "#include" in b_c.read_text()
+
+    # Preprocessed output is unchanged modulo per-line leading/trailing
+    # whitespace -- the design no longer guarantees byte-identical output
+    # when the extracted occurrences had different indentation, only that
+    # the token content of each line is preserved.
+    after = {f: _preprocess(f) for f in (a_c, b_c)}
+    for f in (a_c, b_c):
+        before_norm = [line.strip() for line in before[f].splitlines()]
+        after_norm = [line.strip() for line in after[f].splitlines()]
+        assert after_norm == before_norm, f"{f} preprocessed content changed after extraction"
+
+
 def test_smoke_second_run_is_fully_idempotent(tmp_path):
     _build_project(tmp_path)
     config = Config(project_root=tmp_path, min_lines=4)

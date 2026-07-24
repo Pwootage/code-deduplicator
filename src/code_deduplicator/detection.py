@@ -25,7 +25,11 @@ def _build_suffix_array(tokens: list[int]) -> list[int]:
 
     sa = list(range(n))
     k = 1
+    round_num = 0
     while True:
+        round_num += 1
+        if n >= 50_000:
+            print(f"  building suffix array: round {round_num} (block size {k})...", flush=True)
         cur_rank, cur_k = rank, k
 
         def key(i: int, _rank=cur_rank, _k=cur_k) -> tuple[int, int]:
