@@ -9,17 +9,42 @@ now lining up with code elsewhere).
 
 from __future__ import annotations
 
+import re
+
 from code_deduplicator.config import Config
-from code_deduplicator.corpus import build_corpus
-from code_deduplicator.detection import find_repeated_runs
+from code_deduplicator.corpus import Corpus, build_corpus
+from code_deduplicator.detection import Match, find_repeated_runs
 from code_deduplicator.extraction import ExtractionResult, apply_selections
 from code_deduplicator.manifest import Manifest
 from code_deduplicator.selection import select_non_overlapping
+
+_INCLUDE_DIRECTIVE = re.compile(r"^\s*#\s*include\b")
+
+
+def _is_bare_include_directive(match: Match, corpus: Corpus) -> bool:
+    """True if `match` is a single atomic unit consisting of an `#include`
+    directive on its own.
+
+    At min_lines > 1 this can never arise -- a single-unit match never
+    reaches the length threshold. It matters at min_lines == 1: extracting
+    a bare `#include` line replaces it with *another* `#include` line
+    pointing at the new `.incl` file, which is exactly as duplicate-prone
+    as the line it replaced (every occurrence becomes byte-identical
+    again). Left unfiltered, every pass would re-wrap the previous pass's
+    replacement line in one more layer of indirection, forever, without
+    ever reaching a fixed point -- this is what stops that.
+    """
+    if match.length != 1:
+        return False
+    pos = corpus.positions[match.occurrences[0]]
+    assert pos is not None
+    return bool(_INCLUDE_DIRECTIVE.match(corpus.text_at(pos)))
 
 
 def run_pass(config: Config, manifest: Manifest) -> ExtractionResult:
     corpus = build_corpus(config)
     matches = find_repeated_runs(corpus.tokens, config.min_lines)
+    matches = [m for m in matches if not _is_bare_include_directive(m, corpus)]
     selections = select_non_overlapping(matches)
     return apply_selections(config, corpus, selections, manifest)
 

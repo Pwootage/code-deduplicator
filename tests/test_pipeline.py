@@ -78,3 +78,38 @@ def test_run_to_fixed_point_with_no_duplication_is_single_pass(tmp_path):
     results = run_to_fixed_point(config)
     assert len(results) == 1
     assert results[0].changed_files == frozenset()
+
+
+def test_min_lines_one_does_not_recurse_on_shared_include_line(tmp_path):
+    # Both files share a verbatim "#include <stdio.h>" line. At
+    # min_lines=1 that line alone is a duplicate; naively extracting it
+    # replaces it with a *new* shared single line (the generated
+    # #include), which would itself look like a fresh duplicate on the
+    # next pass -- and again on the pass after that, forever. Convergence
+    # here is the regression check for that cascade.
+    (tmp_path / "a.c").write_text("#include <stdio.h>\nint a;\n")
+    (tmp_path / "b.c").write_text("#include <stdio.h>\nint b;\n")
+    config = Config(project_root=tmp_path, min_lines=1, max_passes=10)
+
+    results = run_to_fixed_point(config)
+
+    assert len(results) < 10
+    assert results[-1].changed_files == frozenset()
+    assert all(r.new_incl_files == frozenset() for r in results)
+
+
+def test_min_lines_one_extracts_non_include_duplicate_once_and_stops(tmp_path):
+    # A genuine (non-#include) single-line duplicate should still be
+    # extracted -- the guard only targets bare #include lines -- but the
+    # resulting shared "#include \"...\"" replacement line must not itself
+    # trigger further extraction on later passes.
+    (tmp_path / "a.c").write_text("foo();\nint a;\n")
+    (tmp_path / "b.c").write_text("foo();\nint b;\n")
+    config = Config(project_root=tmp_path, min_lines=1, max_passes=10)
+
+    with patch("code_deduplicator.extraction.query_ollama_name", return_value=None):
+        results = run_to_fixed_point(config)
+
+    assert len(results) == 2
+    assert len(results[0].new_incl_files) == 1
+    assert results[1].changed_files == frozenset()
