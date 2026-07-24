@@ -56,12 +56,24 @@ def select_non_overlapping(matches: list[Match]) -> list[Selection]:
     claimed = _ClaimedRanges()
     selections: list[Selection] = []
     for match in ordered:
+        # Occurrences of a single match can overlap each other too (e.g. a
+        # run of identical tokens), so self-overlap is filtered with a
+        # scratch set first -- but that scratch set is only merged into the
+        # shared `claimed` ranges once the match is confirmed to survive
+        # (>= 2 picks). Committing to `claimed` speculatively, before that
+        # check, would let a dropped candidate (fewer than 2 non-overlapping
+        # occurrences) permanently "claim" the range it scanned, blocking
+        # shorter/later matches from that position even though nothing was
+        # actually extracted there this pass.
+        tentative = _ClaimedRanges()
         picked: list[int] = []
         for occ in match.occurrences:
             start, end = occ, occ + match.length
-            if not claimed.overlaps(start, end):
-                claimed.add(start, end)
+            if not claimed.overlaps(start, end) and not tentative.overlaps(start, end):
+                tentative.add(start, end)
                 picked.append(occ)
         if len(picked) >= 2:
+            for occ in picked:
+                claimed.add(occ, occ + match.length)
             selections.append(Selection(length=match.length, occurrences=tuple(picked)))
     return selections
