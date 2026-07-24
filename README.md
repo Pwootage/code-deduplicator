@@ -21,7 +21,13 @@ Config can also be supplied via a TOML file (see `Config` in
 `src/code_deduplicator/config.py` for all fields: `min_lines`, file
 `extensions`, `exclude_globs`, `output_dir`, `max_passes`,
 `manifest_path`, and the `ollama_*` options used for naming extracted
-snippets).
+snippets). Copy `config.example.toml` to `config.local.toml` (gitignored)
+to set up your own local overrides:
+
+```sh
+cp config.example.toml config.local.toml
+uv run code-deduplicator --config config.local.toml
+```
 
 A `.dedup-manifest.json` file is written to the project root to track
 which content hash maps to which generated `.incl` filename, so re-runs

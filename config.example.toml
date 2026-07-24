@@ -1,0 +1,52 @@
+# Example configuration for code-deduplicator.
+#
+# Copy this file to config.local.toml (gitignored) and edit as needed:
+#   cp config.example.toml config.local.toml
+#
+# Then run:
+#   uv run code-deduplicator --config config.local.toml
+#
+# Every field below is optional; uncomment and change only what you need.
+# Values shown are the built-in defaults.
+
+# Minimum number of consecutive atomic units (usually lines) a duplicate
+# run must have before it's eligible for extraction.
+# min_lines = 4
+
+# File extensions (including the leading dot) that are scanned for
+# duplication.
+# extensions = [".c", ".h", ".cc", ".cpp", ".hpp", ".cxx", ".hh", ".hxx", ".inl"]
+
+# Glob patterns (relative to project_root) excluded from scanning.
+# exclude_globs = ["build/**", ".git/**", "**/*.incl"]
+
+# Directory (relative to project_root) where extracted .incl files are
+# written.
+# output_dir = "incl"
+
+# Maximum number of passes to run before stopping, even if changes are
+# still being made.
+# max_passes = 25
+
+# Path (relative to project_root) to the persistent manifest file that
+# maps content hashes to generated .incl filenames.
+# manifest_path = ".dedup-manifest.json"
+
+# --- Ollama-based naming of extracted snippets (optional) ---
+# If Ollama is unreachable or naming fails for any reason, extraction
+# falls back to a hash-based filename automatically.
+
+# ollama_host = "http://localhost:11434"
+# ollama_model = "llama3.1"
+# ollama_timeout = 30.0
+
+# Prompt template used to ask Ollama for a snippet name. Must contain a
+# "{code}" placeholder, which is replaced with the extracted snippet text.
+# ollama_prompt_template = """
+# You are naming an extracted C/C++ code snippet for a file named
+# '<name>.incl'. Reply with ONLY a short descriptive name in
+# lower_snake_case (2-5 words, no extension, no punctuation other than
+# underscores) that summarizes what the snippet does. Snippet:
+#
+# {code}
+# """
