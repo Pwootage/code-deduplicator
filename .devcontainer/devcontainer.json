@@ -1,0 +1,41 @@
+{
+  "name": "code-deduplicator (sandboxed)",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "features": {
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": { }
+  },
+  "workspaceFolder": "/workspace",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
+  "remoteUser": "vscode",
+
+  // Give the container its own Python venv and uv cache instead of reusing
+  // the host's .venv (which contains macOS binaries and won't run on Linux).
+  "mounts": [
+    "source=code-deduplicator-venv,target=/workspace/.venv,type=volume",
+    "source=code-deduplicator-uv-cache,target=/home/vscode/.cache/uv,type=volume"
+  ],
+
+  "postCreateCommand": "uv sync",
+
+  // Basic hardening: run as non-root, drop Linux capabilities, block
+  // privilege escalation. This is isolation for "oopsies" (an agent running
+  // `rm -rf`, editing unintended files, wild git operations, etc.), not a
+  // hard security boundary — Claude in the container still has full network
+  // access and can read/write everything under /workspace.
+  "runArgs": [
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges"
+  ],
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff"
+      ]
+    }
+  }
+}

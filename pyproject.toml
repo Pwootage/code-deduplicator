@@ -1,0 +1,22 @@
+[project]
+name = "code-deduplicator"
+version = "0.1.0"
+description = "Extract byte-identical duplicated code runs in a C/C++ project into #include'd .incl files"
+readme = "README.md"
+authors = [
+    { name = "Pwootage", email = "pwootage@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.scripts]
+code-deduplicator = "code_deduplicator:main"
+
+[build-system]
+requires = ["uv_build>=0.11.20,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
