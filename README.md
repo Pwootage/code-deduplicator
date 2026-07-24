@@ -27,10 +27,34 @@ A `.dedup-manifest.json` file is written to the project root to track
 which content hash maps to which generated `.incl` filename, so re-runs
 are idempotent and hand-edited `.incl` files are detected and left alone.
 
+## Architecture
+
+- `lexer.py` — splits source into "atomic units" (merging backslash
+  continuations and multi-line comments/raw strings) so a match can never
+  straddle into or out of one.
+- `corpus.py` — whole-codebase token array over those units, with a
+  unique sentinel between files so matches can't span a file boundary.
+- `detection.py` — suffix array + LCP array finds every maximal repeated
+  run of tokens.
+- `selection.py` — greedy longest-match-first, non-overlapping selection
+  of which runs to extract in a given pass.
+- `manifest.py` / `naming.py` / `ollama_client.py` — persistent
+  hash→filename manifest, Ollama-based naming with a hash fallback.
+- `extraction.py` — writes `.incl` files and rewrites sources to
+  `#include` them.
+- `pipeline.py` / `cli.py` — the fixed-point pass loop and CLI.
+
+Note: `.incl` files never get a marker comment, deliberately — adding any
+byte not present in the original would break the "identical preprocessor
+output" correctness guarantee above. Hand-edit detection instead lives
+entirely in the manifest (see `manifest.py`'s docstring).
+
 ## Development
 
 ```sh
 uv run pytest -q
 ```
 
-See `PROGRESS.md` for design notes and architecture.
+`tests/test_smoke.py` verifies correctness for real by diffing actual
+`cc -E -P` preprocessor output before and after extraction, not just by
+reconstructing text by hand.
