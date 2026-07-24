@@ -41,10 +41,29 @@ def _is_bare_include_directive(match: Match, corpus: Corpus) -> bool:
     return bool(_INCLUDE_DIRECTIVE.match(corpus.text_at(pos)))
 
 
+def _is_blank_only(match: Match, corpus: Corpus) -> bool:
+    """True if every atomic unit in `match` is blank (whitespace-only).
+
+    A run of blank lines can be byte-identical across files without being
+    meaningful duplication -- extracting it just replaces free whitespace
+    with an `#include` indirection, and gives the namer (naming.py /
+    ollama_client.py) nothing to describe. Cheaper to never select these
+    than to special-case naming for content with no content.
+    """
+    pos = corpus.positions[match.occurrences[0]]
+    assert pos is not None
+    units = corpus.file_units[pos.file]
+    return all(units[pos.index + i].text.strip() == "" for i in range(match.length))
+
+
 def run_pass(config: Config, manifest: Manifest) -> ExtractionResult:
     corpus = build_corpus(config)
     matches = find_repeated_runs(corpus.tokens, config.min_lines)
-    matches = [m for m in matches if not _is_bare_include_directive(m, corpus)]
+    matches = [
+        m
+        for m in matches
+        if not _is_bare_include_directive(m, corpus) and not _is_blank_only(m, corpus)
+    ]
     selections = select_non_overlapping(matches)
     return apply_selections(config, corpus, selections, manifest)
 

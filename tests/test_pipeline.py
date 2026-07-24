@@ -113,3 +113,19 @@ def test_min_lines_one_extracts_non_include_duplicate_once_and_stops(tmp_path):
     assert len(results) == 2
     assert len(results[0].new_incl_files) == 1
     assert results[1].changed_files == frozenset()
+
+
+def test_blank_only_run_is_not_extracted(tmp_path):
+    # Both files share a run of 3 blank lines. That's byte-identical, but
+    # extracting it would just swap free whitespace for an #include
+    # indirection and give the namer nothing to describe -- it should be
+    # dropped before selection rather than extracted at all.
+    (tmp_path / "a.c").write_text("int a;\n\n\n\nint x;\n")
+    (tmp_path / "b.c").write_text("int b;\n\n\n\nint y;\n")
+    config = Config(project_root=tmp_path, min_lines=3, max_passes=10)
+
+    results = run_to_fixed_point(config)
+
+    assert len(results) == 1
+    assert results[0].changed_files == frozenset()
+    assert results[0].new_incl_files == frozenset()
