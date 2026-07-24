@@ -1,3 +1,9 @@
+# NOTE
+
+Other than this comment, this was entirely written by Claude Sonnet 5.
+
+I recommend running this with `--min-lines 1`, just to be safe. :)
+
 # code-deduplicator
 
 A CLI tool that scans a C/C++ project, finds duplicated runs of source
