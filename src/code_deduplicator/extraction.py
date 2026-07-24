@@ -71,10 +71,12 @@ def apply_selections(
                     skipped.append(filename)
                     continue
         else:
-            raw_name = query_ollama_name(config, snippet_text)
-            ollama_calls += 1
-            if ollama_calls % 50 == 0:
-                print(f"  ollama: named {ollama_calls} snippet(s) so far...", flush=True)
+            raw_name = None
+            if config.ollama_enabled:
+                raw_name = query_ollama_name(config, snippet_text)
+                ollama_calls += 1
+                if ollama_calls % 50 == 0:
+                    print(f"  ollama: named {ollama_calls} snippet(s) so far...", flush=True)
             used = manifest.filenames() | existing_on_disk
             filename = choose_filename(h, raw_name, used)
             manifest.register(h, filename)

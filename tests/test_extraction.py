@@ -90,6 +90,24 @@ def test_falls_back_to_hash_name_when_ollama_returns_none(tmp_path):
     assert result.skipped_hand_edited == ()
 
 
+def test_ollama_disabled_uses_hash_name_without_calling_ollama(tmp_path):
+    (tmp_path / "a.c").write_text(A_C)
+    (tmp_path / "b.c").write_text(B_C)
+    config = Config(project_root=tmp_path, min_lines=3, ollama_enabled=False)
+    corpus, selections = _pipeline(config)
+
+    manifest = Manifest()
+    with patch("code_deduplicator.extraction.query_ollama_name") as mock_ollama:
+        result = apply_selections(config, corpus, selections, manifest)
+    mock_ollama.assert_not_called()
+
+    h = content_hash(DUP_TEXT)
+    expected_filename = f"dup_{h[:12]}.incl"
+    assert manifest.filename_for(h) == expected_filename
+    assert (tmp_path / "incl" / expected_filename).exists()
+    assert result.skipped_hand_edited == ()
+
+
 def test_reuses_existing_manifest_entry_without_calling_ollama(tmp_path):
     (tmp_path / "a.c").write_text(A_C)
     (tmp_path / "b.c").write_text(B_C)

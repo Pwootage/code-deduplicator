@@ -25,6 +25,11 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--config", type=Path, default=None, help="TOML config file")
     parser.add_argument("--min-lines", type=int, default=None, help="override min_lines")
     parser.add_argument("--max-passes", type=int, default=None, help="override max_passes")
+    parser.add_argument(
+        "--no-ollama",
+        action="store_true",
+        help="disable Ollama naming; use hash-based .incl filenames only",
+    )
     return parser.parse_args(argv)
 
 
@@ -38,6 +43,8 @@ def main(argv: list[str] | None = None) -> None:
         overrides["min_lines"] = args.min_lines
     if args.max_passes is not None:
         overrides["max_passes"] = args.max_passes
+    if args.no_ollama:
+        overrides["ollama_enabled"] = False
     if overrides:
         config = replace(config, **overrides)
 

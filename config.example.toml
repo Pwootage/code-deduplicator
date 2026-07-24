@@ -36,6 +36,11 @@
 # If Ollama is unreachable or naming fails for any reason, extraction
 # falls back to a hash-based filename automatically.
 
+# Set to false to skip Ollama entirely and always use hash-based
+# .incl filenames (dup_<hash prefix>.incl). Can also be set with the
+# --no-ollama CLI flag.
+# ollama_enabled = true
+
 # ollama_host = "http://localhost:11434"
 # ollama_model = "llama3.1"
 # ollama_timeout = 30.0

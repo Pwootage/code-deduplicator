@@ -19,6 +19,7 @@ DEFAULT_PROMPT_TEMPLATE = (
 @dataclass(frozen=True, slots=True)
 class Config:
     project_root: Path
+    ollama_enabled: bool = True
     ollama_host: str = "http://localhost:11434"
     ollama_model: str = "llama3.1"
     ollama_timeout: float = 30.0

@@ -13,4 +13,4 @@ wheels/
 .pytest_cache/
 
 # Local config overrides
-config.local.toml
+*.local.toml
